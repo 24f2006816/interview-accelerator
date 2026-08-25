@@ -1,0 +1,2 @@
+import { EmptyState } from "@/components/states";
+export default async function PreparationPage({ params }: { params: Promise<{ sessionId: string }> }) { await params; return <div><p className="text-sm font-semibold text-brand-600">Preparation plan</p><h1 className="mt-2 text-3xl font-bold">What to prepare next</h1><div className="mt-7"><EmptyState title="Your plan will appear after the interview" description="Phase 2 will prioritise concrete preparation gaps from role requirements and the evidence in your answers." action="Return to dashboard" /></div></div>; }

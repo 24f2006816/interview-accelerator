@@ -1,0 +1,2 @@
+import { WorkspaceForm } from "@/components/onboarding/workspace-form";
+export default function DashboardPage() { return <div><p className="text-sm font-semibold text-brand-600">New interview workspace</p><h1 className="mt-2 text-3xl font-bold tracking-tight">Start with the role and your evidence.</h1><p className="mt-3 max-w-2xl text-muted">Paste text or upload a document. We extract text securely on the server and show only validated, evidence-based analysis.</p><WorkspaceForm /></div>; }

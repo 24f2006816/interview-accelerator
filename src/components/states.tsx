@@ -1,0 +1,7 @@
+import Link from "next/link";
+import { FileQuestion, LoaderCircle, Sparkles } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+export function EmptyState({ title, description, actionHref = "/dashboard", action = "Add your documents" }: { title: string; description: string; actionHref?: string; action?: string }) { return <Card className="mx-auto max-w-xl text-center"><FileQuestion className="mx-auto mb-4 text-brand-600" size={34}/><h2 className="text-xl font-semibold">{title}</h2><p className="mt-2 text-sm leading-6 text-muted">{description}</p><Button asChild className="mt-5"><Link href={actionHref}>{action}</Link></Button></Card>; }
+export function LoadingState({ title = "Working on it" }: { title?: string }) { return <Card className="mx-auto max-w-xl text-center"><LoaderCircle className="mx-auto animate-spin text-brand-600" size={32}/><h2 className="mt-4 text-lg font-semibold">{title}</h2><p className="mt-2 text-sm text-muted">This may take a moment. You can safely keep this tab open.</p></Card>; }
+export function PendingAiState({ title, description }: { title: string; description: string }) { return <Card className="border-dashed bg-brand-50/40"><Sparkles className="text-brand-600" size={26}/><h2 className="mt-3 text-lg font-semibold">{title}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{description}</p><p className="mt-4 text-xs font-medium text-brand-700">AI analysis will be available in Phase 2. No estimates are shown before evidence is generated.</p></Card>; }

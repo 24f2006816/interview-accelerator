@@ -1,0 +1,3 @@
+import Link from "next/link";
+import { Sparkles } from "lucide-react";
+export function SiteHeader() { return <header className="border-b border-slate-200 bg-white/80 backdrop-blur"><div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5"><Link href="/" className="flex items-center gap-2 font-bold text-ink"><span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-600 text-white"><Sparkles size={18} /></span>Interview Accelerator</Link><nav className="flex items-center gap-5 text-sm font-medium text-muted"><Link href="/dashboard" className="hover:text-ink">Dashboard</Link><Link href="/dashboard" className="rounded-lg bg-ink px-3 py-2 text-white">Get started</Link></nav></div></header>; }

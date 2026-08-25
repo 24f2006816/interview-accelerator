@@ -1,0 +1,260 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DocumentKind {
+  JD
+  RESUME
+}
+enum DocumentSource {
+  PASTE
+  UPLOAD
+}
+enum ParseStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+enum JobProfileStatus {
+  DRAFT
+  READY
+  ANALYSING
+  ANALYSED
+  FAILED
+}
+enum AnalysisJobKind {
+  EXTRACTION
+  ANALYSIS
+  REPORT
+}
+enum JobStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+enum InterviewStatus {
+  DRAFT
+  READY
+  LOBBY
+  ACTIVE
+  PAUSED
+  COMPLETING
+  COMPLETED
+  ENDED_EARLY
+  FAILED
+}
+enum InterviewLevel {
+  SCREENING
+  COMPETENCY
+  DEEP_DIVE
+}
+enum TurnStatus {
+  PLANNED
+  GENERATED
+  SPEAKING
+  AWAITING_ANSWER
+  TRANSCRIBING
+  AWAITING_CONFIRMATION
+  EVALUATING
+  EVALUATED
+}
+enum TranscriptStatus {
+  PENDING
+  TRANSCRIBED
+  CONFIRMED
+  FAILED
+}
+
+model Profile {
+  id String @id
+  displayName String?
+  onboardingComplete Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  jobProfiles JobProfile[]
+}
+
+model JobProfile {
+  id String @id @default(uuid())
+  userId String
+  name String
+  status JobProfileStatus @default(DRAFT)
+  roleTitle String?
+  roleProfile Json?
+  roleProfileVersion Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents Document[]
+  candidateProfiles CandidateProfile[]
+  fitAnalyses FitAnalysis[]
+  analysisJobs AnalysisJob[]
+  interviews InterviewSession[]
+  @@index([userId, createdAt])
+}
+
+model Document {
+  id String @id @default(uuid())
+  userId String
+  jobProfileId String
+  kind DocumentKind
+  source DocumentSource
+  storagePath String?
+  fileName String?
+  mimeType String?
+  rawText String?
+  approvedText String?
+  parseStatus ParseStatus @default(PENDING)
+  parseError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  jobProfile JobProfile @relation(fields: [jobProfileId], references: [id], onDelete: Cascade)
+  @@index([jobProfileId, kind])
+  @@unique([jobProfileId, kind])
+  @@index([userId, createdAt])
+}
+
+model CandidateProfile {
+  id String @id @default(uuid())
+  userId String
+  jobProfileId String
+  resumeDocumentId String
+  profile Json
+  profileVersion Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  jobProfile JobProfile @relation(fields: [jobProfileId], references: [id], onDelete: Cascade)
+  @@index([jobProfileId, createdAt])
+}
+
+model FitAnalysis {
+  id String @id @default(uuid())
+  userId String
+  jobProfileId String
+  candidateProfileId String
+  score Int?
+  matchLevel String?
+  analysis Json
+  model String?
+  promptVersion String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  jobProfile JobProfile @relation(fields: [jobProfileId], references: [id], onDelete: Cascade)
+  @@index([jobProfileId, createdAt])
+}
+
+model AnalysisJob {
+  id String @id @default(uuid())
+  userId String
+  jobProfileId String
+  kind AnalysisJobKind
+  status JobStatus @default(QUEUED)
+  attempts Int @default(0)
+  errorCode String?
+  startedAt DateTime?
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  jobProfile JobProfile @relation(fields: [jobProfileId], references: [id], onDelete: Cascade)
+  @@index([jobProfileId, createdAt])
+}
+
+model InterviewSession {
+  id String @id @default(uuid())
+  userId String
+  jobProfileId String
+  fitAnalysisId String?
+  status InterviewStatus @default(DRAFT)
+  currentLevel InterviewLevel @default(SCREENING)
+  state String @default("DRAFT")
+  difficulty Int @default(1)
+  turnIndex Int @default(0)
+  contextSummary String?
+  coverage Json?
+  startedAt DateTime?
+  endedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  jobProfile JobProfile @relation(fields: [jobProfileId], references: [id], onDelete: Cascade)
+  turns InterviewTurn[]
+  report InterviewReport?
+  @@index([userId, createdAt])
+}
+
+model InterviewTurn {
+  id String @id @default(uuid())
+  sessionId String
+  sequence Int
+  level InterviewLevel
+  question String?
+  questionPlan Json?
+  questionAudioPath String?
+  status TurnStatus @default(PLANNED)
+  askedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  answer Answer?
+  evaluation TurnEvaluation?
+  @@unique([sessionId, sequence])
+  @@index([sessionId, status])
+}
+
+model Answer {
+  id String @id @default(uuid())
+  turnId String @unique
+  transcript String?
+  audioPath String?
+  durationMs Int?
+  wordTimestamps Json?
+  transcriptStatus TranscriptStatus @default(PENDING)
+  submittedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  turn InterviewTurn @relation(fields: [turnId], references: [id], onDelete: Cascade)
+}
+
+model TurnEvaluation {
+  id String @id @default(uuid())
+  turnId String @unique
+  overallScore Int?
+  dimensionScores Json?
+  evaluation Json?
+  followUpAction String?
+  model String?
+  promptVersion String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  turn InterviewTurn @relation(fields: [turnId], references: [id], onDelete: Cascade)
+}
+
+model InterviewReport {
+  id String @id @default(uuid())
+  sessionId String @unique
+  overallScore Int?
+  readiness String?
+  report Json
+  generatedAt DateTime @default(now())
+  session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  recommendations StudyRecommendation[]
+}
+
+model StudyRecommendation {
+  id String @id @default(uuid())
+  reportId String
+  priority Int
+  topic String
+  why String
+  actions Json
+  resources Json?
+  createdAt DateTime @default(now())
+  report InterviewReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  @@index([reportId, priority])
+}
